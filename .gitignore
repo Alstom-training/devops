@@ -1,0 +1,11 @@
+# Ignore everything by default
+/*
+
+# Keep only the PDFs in course-outline/ and presentation/
+!/.gitignore
+!/course-outline/
+/course-outline/*
+!/course-outline/*.pdf
+!/presentation/
+/presentation/*
+!/presentation/*.pdf
