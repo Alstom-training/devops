@@ -9,3 +9,4 @@
 !/presentation/
 /presentation/*
 !/presentation/*.pdf
+!README.md
