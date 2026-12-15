@@ -10,3 +10,9 @@
 /presentation/*
 !/presentation/*.pdf
 !README.md
+
+# Learner material: sample apps and the Day 2 lab guide
+!/sample-apps/
+!/labs/
+/labs/*
+!/labs/day2-lab-guide.md
