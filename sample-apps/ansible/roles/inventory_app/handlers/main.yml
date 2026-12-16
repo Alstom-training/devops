@@ -1,0 +1,3 @@
+# On a real server: ansible.builtin.service: { name: inventory, state: restarted }
+- name: Restart inventory
+  ansible.builtin.shell: echo "restarted at $(date +%T)" >> "{{ app_dir }}/restarts.log"

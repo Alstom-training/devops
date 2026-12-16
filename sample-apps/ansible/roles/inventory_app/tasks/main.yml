@@ -1,0 +1,18 @@
+- name: Create the app folder
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Write the README
+  ansible.builtin.copy:
+    content: "This folder is managed by Ansible (sample-apps/ansible/site.yml).\n"
+    dest: "{{ app_dir }}/README.txt"
+    mode: "0644"
+
+- name: Write the app config
+  ansible.builtin.template:
+    src: app.conf.j2
+    dest: "{{ app_dir }}/app.conf"
+    mode: "0644"
+  notify: Restart inventory

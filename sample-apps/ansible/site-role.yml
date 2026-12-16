@@ -1,0 +1,6 @@
+# The same setup as site.yml, packaged as a reusable role (roles/inventory_app).
+# Run it: ansible-playbook -i inventory.ini site-role.yml
+- name: Set up the inventory app (with a role)
+  hosts: local
+  roles:
+    - inventory_app

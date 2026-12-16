@@ -1,0 +1,5 @@
+# Default values. The weakest source: inventory, playbook vars and -e all override them.
+app_name: inventory-app
+app_env: dev
+app_port: 5000
+app_dir: "{{ lookup('env', 'HOME') }}/inventory-app"

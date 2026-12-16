@@ -1,0 +1,6 @@
+# Managed by Ansible. Do not edit by hand: the next run overwrites it.
+app_name    = {{ app_name }}
+environment = {{ app_env }}
+port        = {{ app_port }}
+host        = {{ ansible_facts['hostname'] }}
+os          = {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}

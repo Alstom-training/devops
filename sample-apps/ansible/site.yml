@@ -1,0 +1,36 @@
+# Set up inventory-app's folder and configuration on the hosts in the [local] group.
+# Run it: ansible-playbook -i inventory.ini site.yml
+- name: Set up the inventory app
+  hosts: local
+  vars:
+    app_name: inventory-app
+    app_env: dev
+    app_port: 5000
+    app_dir: "{{ lookup('env', 'HOME') }}/inventory-app"
+
+  tasks:
+    - name: Create the app folder
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Write the README
+      ansible.builtin.copy:
+        content: "This folder is managed by Ansible (sample-apps/ansible/site.yml).\n"
+        dest: "{{ app_dir }}/README.txt"
+        mode: "0644"
+
+    - name: Write the app config
+      ansible.builtin.template:
+        src: app.conf.j2
+        dest: "{{ app_dir }}/app.conf"
+        mode: "0644"
+      notify: Restart inventory
+
+  handlers:
+    # On a real server this would be:
+    #   ansible.builtin.service: { name: inventory, state: restarted }
+    # Here it writes a line to restarts.log, so you can see when it runs.
+    - name: Restart inventory
+      ansible.builtin.shell: echo "restarted at $(date +%T)" >> "{{ app_dir }}/restarts.log"

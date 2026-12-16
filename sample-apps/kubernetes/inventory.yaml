@@ -1,0 +1,40 @@
+# inventory-app on Kubernetes: three copies (a Deployment) behind one address (a Service).
+# Uses the image you built on Day 2. Load it into the cluster first:
+#   minikube image load inventory-python:1.0.0
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+  labels:
+    app: inventory
+spec:
+  replicas: 3                     # desired state: keep three Pods running
+  selector:
+    matchLabels:
+      app: inventory              # the Pods this Deployment owns
+  template:                       # every Pod is created from this template
+    metadata:
+      labels:
+        app: inventory
+    spec:
+      containers:
+        - name: app
+          image: inventory-python:1.0.0
+          imagePullPolicy: Never  # use the image loaded into minikube; never download it
+          ports:
+            - containerPort: 5000
+          env:
+            - name: APP_ENV
+              value: dev
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory
+spec:
+  type: NodePort                  # opens a port on the node so you can reach it from the VM
+  selector:
+    app: inventory                # send traffic to every Pod with this label
+  ports:
+    - port: 80                    # the Service's own port inside the cluster
+      targetPort: 5000            # the app's port inside each container
