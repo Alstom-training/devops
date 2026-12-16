@@ -15,6 +15,16 @@ Two more folders hold the Day 3 lab files. They contain configuration only, no a
 | `kubernetes` | Running `inventory-python:1.0.0` as 3 replicas behind a NodePort Service | `minikube image load inventory-python:1.0.0`, then `kubectl apply -f kubernetes/inventory.yaml` |
 | `ansible` | Inventory, ad-hoc commands, a playbook with a template and a handler, and the same setup as a role. It manages the lab VM itself (`localhost`) | `cd ansible`, then `ansible-playbook -i inventory.ini site.yml` (writes to `~/inventory-app`) |
 
+Day 4 adds three more:
+
+| Folder | Used for | Run it |
+|---|---|---|
+| `jenkins` | Installs Jenkins on the lab VM as a pre-configured Docker Compose service in `~/jenkins` | `bash jenkins/install-jenkins.sh` (about 10 minutes) |
+| `java-app/Jenkinsfile` | CI pipeline: build, test, archive the JAR (Labs 8.3, 8.4) | Jenkins job "Pipeline script from SCM", Script Path `sample-apps/java-app/Jenkinsfile` |
+| `capstone` | Git → Maven → Docker → Kubernetes pipeline, its Dockerfile and manifest | `~/jenkins/k8s-connect.sh`, then a Jenkins job with Script Path `sample-apps/capstone/Jenkinsfile` |
+
+`java -jar target/inventory-app-1.0.0.jar serve` keeps the Java app running and answers HTTP on port 8080, for the capstone. Without `serve` it prints its status line and exits, as in the Day 2 labs.
+
 The Java app also has a Dockerfile. It builds the JAR inside a Maven container and ships only the Java runtime and the JAR (a multi-stage build).
 
 ## Versions

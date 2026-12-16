@@ -1,0 +1,74 @@
+// Capstone: Git → Maven → Docker → Kubernetes, run by Jenkins.
+// Before the first run, on the VM: ~/jenkins/k8s-connect.sh  (starts minikube and lets Jenkins reach it)
+// Jenkins: New Item → Pipeline → "Pipeline script from SCM", Script Path: sample-apps/capstone/Jenkinsfile
+pipeline {
+  agent any
+
+  options {
+    skipDefaultCheckout()                     // checkout is its own stage below
+    timestamps()
+    timeout(time: 20, unit: 'MINUTES')
+  }
+
+  triggers {
+    pollSCM('H/2 * * * *')
+  }
+
+  environment {
+    IMAGE   = "inventory-java:${BUILD_NUMBER}"   // the image tag is the build number
+    CLUSTER = 'minikube'                         // the minikube container on the VM
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+        sh 'git log -1 --oneline'               // which commit this build uses
+      }
+    }
+    stage('Build and test') {
+      steps {
+        dir('sample-apps/java-app') {
+          sh 'mvn -B clean package'
+        }
+      }
+      post {
+        always {
+          junit testResults: 'sample-apps/java-app/target/surefire-reports/*.xml', allowEmptyResults: true
+        }
+      }
+    }
+    stage('Image') {
+      steps {
+        sh 'docker build -t $IMAGE -f sample-apps/capstone/Dockerfile sample-apps/java-app/target'
+      }
+    }
+    stage('Load') {
+      steps {
+        // Copy the image from the VM's Docker into the cluster (like "minikube image load" on Day 3)
+        sh 'docker save $IMAGE | docker exec -i $CLUSTER docker load'
+      }
+    }
+    stage('Deploy') {
+      steps {
+        sh 'sed "s/IMAGE_TAG/$BUILD_NUMBER/" sample-apps/capstone/inventory-java.yaml | kubectl apply -f -'
+      }
+    }
+    stage('Verify') {
+      steps {
+        sh 'kubectl rollout status deployment/inventory-java --timeout=120s'
+        sh 'kubectl get deployment inventory-java -o wide'
+        sh 'curl -s http://$(kubectl get node $CLUSTER -o jsonpath="{.status.addresses[0].address}"):30080'
+      }
+    }
+  }
+
+  post {
+    success {
+      echo "Deployed ${IMAGE} to Kubernetes."
+    }
+    failure {
+      echo 'Pipeline stopped. Nothing after the failed stage ran, so the running version is unchanged.'
+    }
+  }
+}

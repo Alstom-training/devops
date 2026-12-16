@@ -1,0 +1,41 @@
+// CI pipeline for inventory-app (Day 4, Labs 8.3 and 8.4).
+// Jenkins runs it from Git: New Item → Pipeline → "Pipeline script from SCM", Script Path: sample-apps/java-app/Jenkinsfile
+pipeline {
+  agent any
+
+  options {
+    timestamps()                              // time on every console line
+    timeout(time: 15, unit: 'MINUTES')        // stop a hung build
+  }
+
+  triggers {
+    pollSCM('H/2 * * * *')                    // check Git about every 2 minutes
+  }
+
+  stages {
+    stage('Build and test') {
+      steps {
+        dir('sample-apps/java-app') {
+          sh 'mvn -B clean package'           // compile, run the tests, build the JAR
+        }
+      }
+    }
+    stage('Archive') {
+      steps {
+        archiveArtifacts artifacts: 'sample-apps/java-app/target/*.jar', fingerprint: true
+      }
+    }
+  }
+
+  post {
+    always {
+      junit testResults: 'sample-apps/java-app/target/surefire-reports/*.xml', allowEmptyResults: true
+    }
+    failure {
+      echo 'Build failed: open the console output and read from the first error.'
+    }
+    fixed {
+      echo 'Back to green: the previous build failed, this one passed.'
+    }
+  }
+}
