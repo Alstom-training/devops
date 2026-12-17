@@ -45,8 +45,15 @@ pipeline {
     }
     stage('Load') {
       steps {
-        // Copy the image from the VM's Docker into the cluster (like "minikube image load" on Day 3)
-        sh 'docker save $IMAGE | docker exec -i $CLUSTER docker load'
+        // Copy the image from the VM's Docker into the cluster (like "minikube image load" on Day 3).
+        // minikube runs either Docker or containerd inside its node: use whichever is there.
+        sh '''
+          if docker exec $CLUSTER test -S /var/run/docker.sock; then
+            docker save $IMAGE | docker exec -i $CLUSTER docker load
+          else
+            docker save $IMAGE | docker exec -i $CLUSTER ctr -n k8s.io images import -
+          fi
+        '''
       }
     }
     stage('Deploy') {
