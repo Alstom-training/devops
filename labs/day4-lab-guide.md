@@ -8,7 +8,7 @@
 - You need your GitHub account from Day 1. From Lab 8.3 on, Jenkins builds your own copy (fork) of the course repository, so you can change it and watch Jenkins react.
 - You will not write any code. You paste one ready-made pipeline, point Jenkins at files that already exist, and change one line at a time on GitHub.
 - Type each command exactly as shown. Replace anything in `<angle brackets>` with your own value, and leave out the brackets.
-- Jenkins runs at `http://localhost:8080`. Open it in the VM's web browser.
+- Jenkins runs at `http://localhost:8080`. Open it in the VM's web browser. If port 8080 was already in use, the installer picks the next free port (8081, 8082 and so on) and prints it; use that address wherever this guide says `8080`.
 - Your Jenkins password is generated on your VM. Do not paste it in chat or share screenshots of it.
 
 ## Get today's files
@@ -46,7 +46,7 @@ Install Jenkins from a script, start it, sign in, and find the parts from the ar
    ```bash
    bash sample-apps/jenkins/install-jenkins.sh
    ```
-   It takes about 10 minutes: it builds a Jenkins image with Maven, Docker, kubectl and Ansible inside, downloads the plugins, starts Jenkins once to check it, and stops it again. The last lines start with `DONE. Jenkins is installed, configured and stopped.`
+   It takes about 10 minutes: it builds a Jenkins image with Maven, Docker, kubectl and Ansible inside, downloads the plugins, starts Jenkins once to check it, and stops it again. The last lines start with `DONE. Jenkins is installed, configured and stopped.` and show your Jenkins address, usually `http://localhost:8080`. If the install stops, the last line says `INSTALL FAILED` or `ERROR` with the reason; fix it and run the same command again: the script is safe to re-run.
 2. Start Jenkins:
    ```bash
    cd ~/jenkins
@@ -56,7 +56,7 @@ Install Jenkins from a script, start it, sign in, and find the parts from the ar
    You see `Container jenkins  Started`. `cd -` takes you back to the repository folder.
 3. Wait about a minute, then check that Jenkins answers:
    ```bash
-   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/login
+   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:$(cat ~/jenkins/port)/login
    ```
    The output is `200`. If it is `000` or `503`, Jenkins is still starting: wait 20 seconds and run it again.
 4. Show your admin password:
@@ -64,7 +64,7 @@ Install Jenkins from a script, start it, sign in, and find the parts from the ar
    cat ~/jenkins/secrets/admin_password; echo
    ```
    You see a line of 20 letters and digits. The installer generated it on your VM; it is not stored anywhere else.
-5. In the VM's web browser, open `http://localhost:8080`. You see the page **Sign in to Jenkins**.
+5. In the VM's web browser, open `http://localhost:8080` (or the address the installer printed; `cat ~/jenkins/port` shows the port). You see the page **Sign in to Jenkins**.
 6. Enter `admin` in **Username** and the password from step 4 in **Password**, then click **Sign in**. There was no setup wizard: users, security and settings came from a file, `~/jenkins/casc/jenkins.yaml`.
 7. Find the system message at the top of the dashboard: `DevOps Lab Jenkins - configured as code (~/jenkins/casc/jenkins.yaml)`. That text is in the YAML file, which proves the configuration came from code.
 8. Click **Manage Jenkins**, then **Plugins**, then **Installed plugins**. Type `pipeline` in the search box. You see several Pipeline plugins in the list. Clear the search and type `git`: you see **Git plugin** and **GitHub plugin**. Every feature you use today comes from a plugin.
@@ -78,6 +78,8 @@ Jenkins runs at `http://localhost:8080`, you are signed in as `admin`, the dashb
 
 **Troubleshooting:**
 - The installer stops with `Docker not reachable (docker group active? try: newgrp docker)` → Run `newgrp docker`, then run step 1 again.
+- `Image build failed 3 times (network?)` → The VM could not download Jenkins, plugins or tools. Check the internet connection (`curl -sI https://updates.jenkins.io`), then run step 1 again; finished parts are reused.
+- `Jenkins did not start` → Usually low memory. Run `free -h` and stop containers you do not need (`docker ps`, `docker stop <name>`), then run step 1 again.
 - `docker compose start` says `no configuration file provided` → You are not in `~/jenkins`. Run `cd ~/jenkins` first.
 - The browser shows "Unable to connect" → Jenkins is still starting or stopped. Run step 3 until it prints `200`. If it never does, run `docker logs jenkins | tail -20` and show the trainer.
 - **Invalid username or password** → Copy the password again from step 4. There is no space at the end; the username is `admin` in lower case.
